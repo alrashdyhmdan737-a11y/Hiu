@@ -1,0 +1,146 @@
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local SECRET_KEY = "12345"
+local noclipEnabled = false
+local noclipConnection = nil
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "StudioDevPanel"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- نافذة رمز التحقق
+local keyFrame = Instance.new("Frame")
+keyFrame.Size = UDim2.new(0, 300, 0, 160)
+keyFrame.Position = UDim2.new(0.5, -150, 0.5, -80)
+keyFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+keyFrame.BorderSizePixel = 0
+keyFrame.Parent = screenGui
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1, 0, 0, 42)
+keyTitle.BackgroundTransparency = 1
+keyTitle.Text = "لوحة المطور - أدخل الرمز"
+keyTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyTitle.TextSize = 17
+keyTitle.Parent = keyFrame
+
+local keyInput = Instance.new("TextBox")
+keyInput.Size = UDim2.new(0.82, 0, 0, 36)
+keyInput.Position = UDim2.new(0.09, 0, 0.35, 0)
+keyInput.PlaceholderText = "الرمز السري (12345)"
+keyInput.Text = ""
+keyInput.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+keyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyInput.TextSize = 15
+keyInput.Parent = keyFrame
+
+local unlockBtn = Instance.new("TextButton")
+unlockBtn.Size = UDim2.new(0.6, 0, 0, 36)
+unlockBtn.Position = UDim2.new(0.2, 0, 0.68, 0)
+unlockBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+unlockBtn.Text = "فتح اللوحة"
+unlockBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+unlockBtn.TextSize = 15
+unlockBtn.Parent = keyFrame
+
+-- قائمة أدوات الاختبار للمطور
+local menuFrame = Instance.new("Frame")
+menuFrame.Size = UDim2.new(0, 320, 0, 240)
+menuFrame.Position = UDim2.new(0.5, -160, 0.5, -120)
+menuFrame.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+menuFrame.BorderSizePixel = 0
+menuFrame.Visible = false
+menuFrame.Parent = screenGui
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 8)
+listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+listLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+listLayout.Parent = menuFrame
+
+local function addActionButton(label, onClick)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(0.86, 0, 0, 38)
+	button.BackgroundColor3 = Color3.fromRGB(48, 48, 60)
+	button.Text = label
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.TextSize = 14
+	button.Parent = menuFrame
+	button.MouseButton1Click:Connect(onClick)
+	return button
+end
+
+local function setCharacterCollisions(enabled)
+	local char = player.Character
+	if not char then return end
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.CanCollide = enabled
+		end
+	end
+end
+
+-- اختبار السرعة
+addActionButton("سرعة اختبار (36)", function()
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then hum.WalkSpeed = 36 end
+end)
+
+-- اختبار القفز
+addActionButton("قفزة اختبار (110)", function()
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.UseJumpPower = true
+		hum.JumpPower = 110
+	end
+end)
+
+-- تبديل تصادم الشخصية (لاختبار الخرائط في Studio)
+local collideBtn
+collideBtn = addActionButton("تصادم الشخصية: مفعّل", function()
+	noclipEnabled = not noclipEnabled
+	if noclipEnabled then
+		collideBtn.Text = "تصادم الشخصية: معطّل (اختبار)"
+		noclipConnection = game:GetService("RunService").Stepped:Connect(function()
+			setCharacterCollisions(false)
+		end)
+	else
+		collideBtn.Text = "تصادم الشخصية: مفعّل"
+		if noclipConnection then
+			noclipConnection:Disconnect()
+			noclipConnection = nil
+		end
+		setCharacterCollisions(true)
+	end
+end)
+
+-- إعادة الإعدادات الافتراضية
+addActionButton("إعادة القيم الافتراضية", function()
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = 16
+		hum.JumpPower = 50
+	end
+	if noclipEnabled then
+		noclipEnabled = false
+		collideBtn.Text = "تصادم الشخصية: مفعّل"
+		if noclipConnection then
+			noclipConnection:Disconnect()
+			noclipConnection = nil
+		end
+		setCharacterCollisions(true)
+	end
+end)
+
+unlockBtn.MouseButton1Click:Connect(function()
+	if keyInput.Text == SECRET_KEY then
+		keyFrame.Visible = false
+		menuFrame.Visible = true
+	else
+		keyInput.Text = ""
+		keyInput.PlaceholderText = "رمز خاطئ، جرّب 12345"
+	end
+end)
